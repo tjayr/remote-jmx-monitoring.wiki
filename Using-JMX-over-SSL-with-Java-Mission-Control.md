@@ -28,8 +28,10 @@ jmc_user    readwrite \
 
 Both of these files need to be readable only by the user running Java:
 
+```
 $ chmod 400 jmxremote.password
 $ chmod 400 jmxremote.access
+```
 
 Add the following arguments JVM argumnets to activate the authentication:
 
@@ -41,31 +43,159 @@ Add the following arguments JVM argumnets to activate the authentication:
 
 ## 2. Enable SSL
 
-This is where things get a bit trickier.
+This is where things get a bit more involved.
 
-What needs to happen is key exchange, we need to get the server application to trust the client (java mission contorl) and vice versa.
-The keypairs and certificates can be created with Java' keytool, but to easier visualise the process, I'll use Keystore Explorer to create them.
-We'll using self signed certificates for this.
+What needs to happen is key excha, we need to get the server application to trust the client (java mission contorl) and vice versa. The keypairs and certificates can be created with Java `keytool`, but in this case to help visualise the process I'll use Keystore Explorer to create them.
+
+We need to do the following:
+
+1. Create a keypair for the client (mission control)
+2. Create a keypair for the server application
+3. Create a trust store for the client
+4. Create a trust store the server
+5. Add the public key of the client to the server trust store
+6. Add the public key of the server to the client trust store
 
 
 ### Create keystore for Java Mission Control
+
+In Keystore Explorer select,
+
+File > New > PKCS #12
+
+File > Save As > File name as `mission-control-keystore`
+
+When prompted for a password enter `changeit`
+
+_For simplicity, the same password will be used for all keystores, keys and truststores_
+
 ### Create a truststore for Java Mission Control
 
+Repeat the process to create a truststore file
+
+File > New > PKCS #12
+
+File > Save As > File name as `mission-control-truststore`
+
+When prompted for a password enter `changeit`
+
+
 ### Create a keystore for the application to be monitored
+
+File > New > PKCS #12
+
+File > Save As > File name as `monitored-app-keystore`
+
+When prompted for a password enter `changeit`
+
 ### Create a truststore for the application to be monitored.
 
-# Create a new public/private keypair in the for Java Mission Control keystore
-# Generate a certificate from the keypair in the mission control keystore
-# Add the certificate to the application truststore
+The server applications trust store is a little different. The JVM has a built in truststore, which is a file called `cacerts` located in `<JVM-HOME>/lib/security`. This file contains the certificates of the pulbic known certificate authority entities.
 
-# Create a new public/private keypair in the for Java Mission Control keystore
-# Export a certificate from the keypair in the mission control keystore (jmc-certificate.crt)
+We'll make a copy of this file and use it as the server applications trust store - `monitored-app-truststore`. 
 
-# Create a new public/private keypair in the server application keystore
-# Export a certificate from the keypair in the server application keystore (server-app.crt)
+_Why make a copy, why not add our certs to cacerts directly?_
 
-# Import the `server-app.crt` into the Java mission control truststore (jmc-truststore)
-# Import the `jmc-certificate.crt` into the server applications truststore (server-app-truststore)
+Yes this is an option, however if the JVM is upgraded the cacerts file will be overwritten and our imported certificates will be lost. By making a copy we can preserve our imported certificates through upgrades. There will still be maintainence of the cacerts required eventually as after a JVM upgrade we won't have any new CA entries in our copy of the truststore - however our monitoring applications will still work and won't accidentally break due to a JVM upgrade. 
 
 
-## 3. Configure Java Mission Control to use
+### Create a new public/private keypair in the for Java Mission Control keystore
+
+Open the `mission-control-keystore` file in Keystore Explorer
+
+Tools > Generate Key Pair
+
+For the Algorithm Selection: **RSA** and Key size **2048**
+
+You can change the validtity period to something longer than 1 year if required:
+
+[[images/generate-key-pair-certificate.png]]
+
+A certificate name is required, click the edit icon and enter the details:
+
+[[images/enter-certificate-details.png]]
+
+When prompted enter an alias name e.g. `java-mission-control`
+
+When prompted, use `changeit` as the key password 
+
+### Generate a certificate from the keypair in the mission control keystore
+
+The next step is to export a certificate from the key pair.
+
+Right click on the `java-mission-control` alias created in the previous step
+
+Export > Export Certificate Chain
+
+[[images/export-certificate-from-keypair.png]]
+
+Export length is **Head only** and the format is **X.509**
+
+Select a path and enter a filename e.g. `java-mission-control.cer`
+
+### Import the certificate to the application truststore
+
+Open the `monitored-app-truststore`
+
+Tools > Import Trusted Certificate
+
+Select the `java-mission-control.cer` certificate
+
+
+### Create a new public/private keypair in the server application keystore
+
+### Export a certificate from the keypair in the server application keystore (server-app.crt)
+
+### Import the `server-app.crt` into the Java mission control truststore (jmc-truststore)
+
+### Import the `jmc-certificate.crt` into the server applications truststore (server-app-truststore)
+
+
+## 3. Configure Java Mission Control to use Keystores and Truststores
+
+Window > Preferences > JDK Mission Control > JMXRMI
+
+Enter the path to the `mission-control-keystore` and `mission-control-truststore`  and set the passwords.
+
+[[images/mission-control-truststore-config.png]]
+
+Restart Mission control for the changes to take effect.
+
+
+## 4. Configure the server application to use SSL
+
+The following properties need to be added to the applcation to enable SSL:
+
+```
+-Dcom.sun.management.jmxremote.ssl=true
+-Dcom.sun.management.jmxremote.ssl.need.client.auth=true
+-Dcom.sun.management.jmxremote.registry.ssl=true
+-Djavax.net.ssl.keyStore=/var/tmp/keys/monitored-app-keystore
+-Djavax.net.ssl.keyStorePassword=changeit
+-Djavax.net.ssl.trustStore=/var/tmp/keys/monitored-app-truststore
+-Djavax.net.ssl.trustStorePassword=changeit
+```
+
+
+The complete set of configuration for SSL with authentication for the application:
+
+```
+java -Djava.rmi.server.hostname=0.0.0.0
+        -Djava.net.preferIPv4Stack=true
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.port=7091
+        -Dcom.sun.management.jmxremote.rmi.port=7091
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=true
+        -Dcom.sun.management.jmxremote.access.file=/var/tmp/auth/jmxremote.access
+        -Dcom.sun.management.jmxremote.password.file=/var/tmp/auth/jmxremote.password
+        -Dcom.sun.management.jmxremote.ssl=true
+        -Dcom.sun.management.jmxremote.ssl.need.client.auth=true
+        -Dcom.sun.management.jmxremote.registry.ssl=true
+        -Djavax.net.ssl.keyStore=/var/tmp/keys/monitored-app-keystore
+        -Djavax.net.ssl.keyStorePassword=changeit
+        -Djavax.net.ssl.trustStore=/var/tmp/keys/monitored-app-truststore
+        -Djavax.net.ssl.trustStorePassword=changeit
+    -jar /opt/monitored-app/monitored-app-1.0.1.jar
+
+```
