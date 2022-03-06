@@ -53,7 +53,7 @@ Add the following arguments JVM argumnets to activate the authentication:
 
 This is where things get a bit more involved.
 
-What needs to happen is key excha, we need to get the server application to trust the client (java mission contorl) and vice versa. The keypairs and certificates can be created with Java `keytool`, but in this case to help visualise the process I'll use Keystore Explorer to create them.
+What needs to happen is key excha, we need to get the server application to trust the client (java mission contorl) and vice versa. The key pairs and certificates are created using Keystore Explorer. (They could also be created with Java `keytool`)
 
 We need to do the following:
 
@@ -68,7 +68,7 @@ We need to do the following:
 
 ### 2.1 Create a keystore and key pair for JDK Mission Control
 
-In Keystore Explorer select,
+In Keystore Explorer select:
 
 File > New > PKCS #12
 
@@ -76,7 +76,26 @@ File > Save As > File name as `mission-control-keystore`
 
 When prompted for a password enter `changeit`
 
-_For simplicity, the same password will be used for all keystores, keys and truststores_
+_For simplicity, the same password will be used for all subsequent keystores, keys and truststores_
+
+Next, generate a key pair:
+
+Tools > Generate Key Pair
+
+For the Algorithm Selection: **RSA** and Key size **2048**
+
+You can change the validtity period to something longer than 1 year if required:
+
+[[images/generate-key-pair-certificate.png]]
+
+A certificate name is required, click the edit icon and enter the details:
+
+[[images/enter-certificate-details.png]]
+
+When prompted enter an alias name e.g. `java-mission-control`
+
+When prompted, use `changeit` as the key password 
+
 
 ### 2.2 Create a truststore for JDK Mission Control
 
@@ -97,17 +116,7 @@ File > Save As > File name as `monitored-app-keystore`
 
 When prompted for a password enter `changeit`
 
-### 2.4 Create a trust store for the application to be monitored
-
-The server applications trust store is a little different. The JVM has a built in truststore, which is a file called `cacerts` located in `<JVM-HOME>/lib/security`. This file contains the certificates of public known certificate authority entities, as the application can have only 1 trust store its a good to have all of these certificates in our trust store, we'll make a copy of this file to use it as the basis for the applications trust store - `monitored-app-truststore`. 
-
-_Why make a copy, why not add our certs to cacerts directly?_
-
-Yes, this is an option, however if the JVM is upgraded the cacerts file will be overwritten and our imported certificates will be lost. By making a copy we can preserve our imported certificates through upgrades. There will still be maintenance of the cacerts required eventually as after a JVM upgrade we won't have any new CA entries in our copy of the truststore - however our monitoring applications will still work and won't accidentally break due to a JVM upgrade. 
-
-### 2.5 Add the certificate from Java Mission Control keystore to the applications trust store
-
-Open the `mission-control-keystore` file in Keystore Explorer
+Next, generate a key pair:
 
 Tools > Generate Key Pair
 
@@ -121,15 +130,23 @@ A certificate name is required, click the edit icon and enter the details:
 
 [[images/enter-certificate-details.png]]
 
-When prompted enter an alias name e.g. `java-mission-control`
+When prompted enter an alias name e.g. `monitored-application`
 
 When prompted, use `changeit` as the key password 
 
-#### Generate a certificate from the keypair in the mission control keystore
+### 2.4 Create a trust store for the application to be monitored
+
+The server applications trust store is a little different. The JVM has a built in truststore, which is a file called `cacerts` located in `<JVM-HOME>/lib/security`. This file contains the certificates of public known certificate authority entities, as the application can have only 1 trust store its a good to have all of these certificates in our trust store, we'll make a copy of this file to use it as the basis for the applications trust store - `monitored-app-truststore`. 
+
+_Why make a copy, why not add our certs to cacerts directly?_
+
+Yes, this is an option, however if the JVM is upgraded the cacerts file will be overwritten and our imported certificates will be lost. By making a copy we can preserve our imported certificates through upgrades. There will still be maintenance of the cacerts required eventually as after a JVM upgrade we won't have any new CA entries in our copy of the truststore - however our monitoring applications will still work and won't accidentally break due to a JVM upgrade. 
+
+### 2.5 Add the certificate from Java Mission Control keystore to the applications trust store
 
 The next step is to export a certificate from the key pair.
 
-Right click on the `java-mission-control` alias created in the previous step
+In the `mission-control-keystore`, right click on the `java-mission-control` alias created in the previously step and select:
 
 Export > Export Certificate Chain
 
@@ -139,22 +156,40 @@ Export length is **Head only** and the format is **X.509**
 
 Select a path and enter a filename e.g. `java-mission-control.cer`
 
-#### Import the certificate to the application truststore
+Import the certificate to the **application truststore**
 
 Open the `monitored-app-truststore`
 
-Tools > Import Trusted Certificate
+Choose Tools > Import Trusted Certificate
 
-Select the `java-mission-control.cer` certificate
+Select the certificate just exported e.g.g `java-mission-control.cer`
+
+Save the changes
 
 
 ### 2.6 Add the certificate from the application to the Java Mission Control trust store
 
-Now the process is repeated for 
+Now the process is repeated to the application certificate to the mission control trust store
 
-Open the monitored-app-keystore in Keystore Explorer
+Open the monitored-app-keystore in Keystore Explorer `monitored-app-keystore`, right click on the `monitored-application` alias created previously step and select:
 
+Export > Export Certificate Chain
 
+[[images/export-certificate-from-keypair.png]]
+
+Export length is **Head only** and the format is **X.509**
+
+Select a path and enter a filename e.g. `monitored-application.cer`
+
+Import the certificate to the mission control truststore
+
+Open the `mission-control-truststore`
+
+Tools > Import Trusted Certificate
+
+Select the certificate just exported e.g. `monitored-application.cer`
+
+Save the changes.
 
 
 
