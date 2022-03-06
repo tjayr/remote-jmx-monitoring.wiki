@@ -41,7 +41,7 @@ $ chmod 400 jmxremote.password
 $ chmod 400 jmxremote.access
 ```
 
-Add the following arguments JVM argumnets to activate the authentication:
+Add the following JVM properties to activate the authentication:
 
 ```
 -Dcom.sun.management.jmxremote.authenticate=true
@@ -53,9 +53,11 @@ Add the following arguments JVM argumnets to activate the authentication:
 
 This is where things get a bit more involved.
 
-What needs to happen is key excha, we need to get the server application to trust the client (java mission contorl) and vice versa. The key pairs and certificates are created using Keystore Explorer. (They could also be created with Java `keytool`)
+What needs to happen is we need to create keystores, truststores, generate private keys, certificates and then exchange the certificates between the client and server in order to establish trust. The key pairs and certificates are created using Keystore Explorer. (They could also be created with Java `keytool`).
 
-We need to do the following:
+Much of the difficulty lies in these steps, as if a mistake is made the connection will fail but it won't give any useful error messages to aid with debugging (It can further complicated if the connection is going through firewalls).
+
+We'll do the following steps in order:
 
 1. Create a keystore and key pair for Java Mission Control
 2. Create a trust store for Java Mission Control
