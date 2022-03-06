@@ -56,6 +56,7 @@ We need to do the following:
 5. Add the public key of the client to the server trust store
 6. Add the public key of the server to the client trust store
 
+[[images/certificate-exchange.png]]
 
 ### Create keystore for Java Mission Control
 
