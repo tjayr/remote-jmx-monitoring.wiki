@@ -1,7 +1,7 @@
 
 ## Introduction
 
-Remote JMX has always been a little awkward, most tutorials on the subject tend to avoid any discussion of securing the connection as it makes it _even more awkward_.
+Remote JMX has always been a little awkward, most tutorials on the subject tend to avoid securing the connection as it makes it even more challenging. This is a set of steps to enable authentication and SSL for remote JMX connections using self signed certificates.
 
 ### Tools
 
