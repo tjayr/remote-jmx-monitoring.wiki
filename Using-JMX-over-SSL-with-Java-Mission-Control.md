@@ -3,6 +3,14 @@
 
 Remote JMX has always been a little awkward, most tutorials on the subject tend to avoid any discussion of securing the connection as it makes it _even more awkward_.
 
+### Tools
+
+Keystore Explorer - https://keystore-explorer.org/
+
+JDK Mission Control - https://www.oracle.com/java/technologies/jdk-mission-control.html
+
+The sample application is configured to use the key stores, trust stores and certificates mentioned in this document. The application can be run with docker-compose.
+
 
 ## 1. Enable JMX Authentication for the application
 
@@ -49,16 +57,16 @@ What needs to happen is key excha, we need to get the server application to trus
 
 We need to do the following:
 
-1. Create a keypair for the client (mission control)
-2. Create a keypair for the server application
-3. Create a trust store for the client
-4. Create a trust store the server
-5. Add the public key of the client to the server trust store
-6. Add the public key of the server to the client trust store
+1. Create a keystore and key pair for Java Mission Control
+2. Create a trust store for Java Mission Control
+3. Create a keystore and key pair for the application to be monitored
+4. Create a trust store for the application to be monitored
+5. Add the certificate from Java Mission Control keystore to the applications trust store
+6. Add the certificate from the application to the Java Mission Control trust store
 
 [[images/certificate-exchange.png]]
 
-### Create keystore for Java Mission Control
+### 2.1 Create a keystore and key pair for Java Mission Control
 
 In Keystore Explorer select,
 
@@ -70,7 +78,7 @@ When prompted for a password enter `changeit`
 
 _For simplicity, the same password will be used for all keystores, keys and truststores_
 
-### Create a truststore for Java Mission Control
+### 2.2 Create a truststore for Java Mission Control
 
 Repeat the process to create a truststore file
 
@@ -81,7 +89,7 @@ File > Save As > File name as `mission-control-truststore`
 When prompted for a password enter `changeit`
 
 
-### Create a keystore for the application to be monitored
+### 2.3 Create a keystore and key pair for the application to be monitored
 
 File > New > PKCS #12
 
@@ -89,7 +97,7 @@ File > Save As > File name as `monitored-app-keystore`
 
 When prompted for a password enter `changeit`
 
-### Create a truststore for the application to be monitored.
+### 2.4 Create a trust store for the application to be monitored
 
 The server applications trust store is a little different. The JVM has a built in truststore, which is a file called `cacerts` located in `<JVM-HOME>/lib/security`. This file contains the certificates of the pulbic known certificate authority entities.
 
@@ -100,7 +108,7 @@ _Why make a copy, why not add our certs to cacerts directly?_
 Yes this is an option, however if the JVM is upgraded the cacerts file will be overwritten and our imported certificates will be lost. By making a copy we can preserve our imported certificates through upgrades. There will still be maintainence of the cacerts required eventually as after a JVM upgrade we won't have any new CA entries in our copy of the truststore - however our monitoring applications will still work and won't accidentally break due to a JVM upgrade. 
 
 
-### Create a new public/private keypair in the for Java Mission Control keystore
+### 2.5 Add the certificate from Java Mission Control keystore to the applications trust store
 
 Open the `mission-control-keystore` file in Keystore Explorer
 
@@ -120,7 +128,7 @@ When prompted enter an alias name e.g. `java-mission-control`
 
 When prompted, use `changeit` as the key password 
 
-### Generate a certificate from the keypair in the mission control keystore
+#### Generate a certificate from the keypair in the mission control keystore
 
 The next step is to export a certificate from the key pair.
 
@@ -134,7 +142,7 @@ Export length is **Head only** and the format is **X.509**
 
 Select a path and enter a filename e.g. `java-mission-control.cer`
 
-### Import the certificate to the application truststore
+#### Import the certificate to the application truststore
 
 Open the `monitored-app-truststore`
 
@@ -142,6 +150,8 @@ Tools > Import Trusted Certificate
 
 Select the `java-mission-control.cer` certificate
 
+
+### 2.6 Add the certificate from the application to the Java Mission Control trust store
 
 ### Create a new public/private keypair in the server application keystore
 
