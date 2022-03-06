@@ -66,7 +66,7 @@ We need to do the following:
 
 [[images/certificate-exchange.png]]
 
-### 2.1 Create a keystore and key pair for Java Mission Control
+### 2.1 Create a keystore and key pair for JDK Mission Control
 
 In Keystore Explorer select,
 
@@ -78,7 +78,7 @@ When prompted for a password enter `changeit`
 
 _For simplicity, the same password will be used for all keystores, keys and truststores_
 
-### 2.2 Create a truststore for Java Mission Control
+### 2.2 Create a truststore for JDK Mission Control
 
 Repeat the process to create a truststore file
 
@@ -99,14 +99,11 @@ When prompted for a password enter `changeit`
 
 ### 2.4 Create a trust store for the application to be monitored
 
-The server applications trust store is a little different. The JVM has a built in truststore, which is a file called `cacerts` located in `<JVM-HOME>/lib/security`. This file contains the certificates of the pulbic known certificate authority entities.
-
-We'll make a copy of this file and use it as the server applications trust store - `monitored-app-truststore`. 
+The server applications trust store is a little different. The JVM has a built in truststore, which is a file called `cacerts` located in `<JVM-HOME>/lib/security`. This file contains the certificates of public known certificate authority entities, as the application can have only 1 trust store its a good to have all of these certificates in our trust store, we'll make a copy of this file to use it as the basis for the applications trust store - `monitored-app-truststore`. 
 
 _Why make a copy, why not add our certs to cacerts directly?_
 
-Yes this is an option, however if the JVM is upgraded the cacerts file will be overwritten and our imported certificates will be lost. By making a copy we can preserve our imported certificates through upgrades. There will still be maintainence of the cacerts required eventually as after a JVM upgrade we won't have any new CA entries in our copy of the truststore - however our monitoring applications will still work and won't accidentally break due to a JVM upgrade. 
-
+Yes, this is an option, however if the JVM is upgraded the cacerts file will be overwritten and our imported certificates will be lost. By making a copy we can preserve our imported certificates through upgrades. There will still be maintenance of the cacerts required eventually as after a JVM upgrade we won't have any new CA entries in our copy of the truststore - however our monitoring applications will still work and won't accidentally break due to a JVM upgrade. 
 
 ### 2.5 Add the certificate from Java Mission Control keystore to the applications trust store
 
@@ -153,13 +150,12 @@ Select the `java-mission-control.cer` certificate
 
 ### 2.6 Add the certificate from the application to the Java Mission Control trust store
 
-### Create a new public/private keypair in the server application keystore
+Now the process is repeated for 
 
-### Export a certificate from the keypair in the server application keystore (server-app.crt)
+Open the monitored-app-keystore in Keystore Explorer
 
-### Import the `server-app.crt` into the Java mission control truststore (jmc-truststore)
 
-### Import the `jmc-certificate.crt` into the server applications truststore (server-app-truststore)
+
 
 
 ## 3. Configure Java Mission Control to use Keystores and Truststores
