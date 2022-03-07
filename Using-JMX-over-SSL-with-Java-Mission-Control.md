@@ -9,7 +9,7 @@ Keystore Explorer - https://keystore-explorer.org/
 
 JDK Mission Control - https://www.oracle.com/java/technologies/jdk-mission-control.html
 
-The [sample application](https://github.com/tjayr/remote-jmx-monitoring/tree/main/monitored-app) is configured to use the key stores, trust stores and certificates mentioned in this document.
+The [sample application](https://github.com/tjayr/remote-jmx-monitoring/tree/main/monitored-app) is configured to use the key stores, trust stores and certificates mentioned in this document. See the readme for [build and run instructions](https://github.com/tjayr/remote-jmx-monitoring#readme).
 
 
 ## 1. Enable JMX Authentication for the application
