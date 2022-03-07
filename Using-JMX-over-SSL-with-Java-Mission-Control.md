@@ -9,7 +9,7 @@ Keystore Explorer - https://keystore-explorer.org/
 
 JDK Mission Control - https://www.oracle.com/java/technologies/jdk-mission-control.html
 
-The sample application is configured to use the key stores, trust stores and certificates mentioned in this document. The application can be run with docker-compose.
+The [sample application](https://github.com/tjayr/remote-jmx-monitoring/tree/main/monitored-app) is configured to use the key stores, trust stores and certificates mentioned in this document.
 
 
 ## 1. Enable JMX Authentication for the application
@@ -226,7 +226,7 @@ The following properties need to be added to the applcation to enable SSL:
 ```
 
 
-The complete set of configuration for SSL with authentication for the application:
+The complete set of configuration for SSL with authentication for the application (applied via [docker-compose.yml](https://github.com/tjayr/remote-jmx-monitoring/blob/main/monitored-app/docker-compose.yml)):
 
 ```
 java -Djava.rmi.server.hostname=0.0.0.0
