@@ -34,14 +34,13 @@ jmc_user    readwrite \
                 unregister
 ```
 
-Both of these files need to be readable only by the user running Java:
+The jmxremote.password file needs to be readable only by the user running Java:
 
 ```
 $ chmod 400 jmxremote.password
-$ chmod 400 jmxremote.access
 ```
 
-Add the following JVM properties to activate the authentication:
+Add the following JVM properties to the server application to enable authentication:
 
 ```
 -Dcom.sun.management.jmxremote.authenticate=true
@@ -49,11 +48,17 @@ Add the following JVM properties to activate the authentication:
 -Dcom.sun.management.jmxremote.password.file=/path/to/jmxremote.password
 ```
 
+When connecting to a target application with Mission Control, enter the credentials in the connection properties window
+
+[[images/jvm-connection-pw.png]]
+
+
+At this point, we have an authenticate connection, but the connection is not encrypted and the credentials will be transmitted in the clear. To secure this connection SSL needs to be configured.
+
+
 ## 2. Enable SSL
 
-This is where things get a bit more involved.
-
-What needs to happen is we need to create keystores, truststores, generate private keys, certificates and then exchange the certificates between the client and server in order to establish trust. The key pairs and certificates are created using Keystore Explorer. (They could also be created with Java `keytool`).
+This is where things get a bit more involved. we need to create keystores, truststores, generate private keys, certificates and then exchange the certificates between the client and server in order to establish trust. The key pairs and certificates are created using Keystore Explorer (they could also be created with Java `keytool`).
 
 Much of the difficulty lies in these steps, as if a mistake is made the connection will fail but it won't give any useful error messages to aid with debugging (It can further complicated if the connection is going through firewalls).
 
